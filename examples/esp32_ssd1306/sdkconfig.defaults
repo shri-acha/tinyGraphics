@@ -1,0 +1,5 @@
+# Classic ESP32. PSRAM is not used (the esp_psram component is not even part
+# of this minimal build). Everything else is ESP-IDF default.
+CONFIG_IDF_TARGET="esp32"
+# 1 ms tick so frame pacing (CONFIG_TINY_OLED_FRAME_MS) is not quantised to 10 ms.
+CONFIG_FREERTOS_HZ=1000

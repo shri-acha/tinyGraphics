@@ -59,3 +59,10 @@ dkms.conf
 examples/build/*
 examples/models/*
 tests/build/
+
+# ESP-IDF generated files
+examples/esp32_ssd1306/build/
+examples/esp32_ssd1306/sdkconfig
+examples/esp32_ssd1306/sdkconfig.old
+examples/esp32_ssd1306/dependencies.lock
+examples/esp32_ssd1306/managed_components/

@@ -28,8 +28,8 @@ $(BUILD)/tiny_alloc_tests: test_alloc.c $(CORE)
 	    -Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=free -lm -o $@
 
 run: $(BUILD)/tiny_tests $(BUILD)/tiny_alloc_tests
-	./$(BUILD)/tiny_tests
-	./$(BUILD)/tiny_alloc_tests
+	$(BUILD)/tiny_tests
+	$(BUILD)/tiny_alloc_tests
 
 clean:
 	rm -rf $(BUILD)
