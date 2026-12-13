@@ -58,3 +58,4 @@ dkms.conf
 
 examples/build/*
 examples/models/*
+tests/build/
