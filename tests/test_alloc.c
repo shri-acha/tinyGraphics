@@ -1,11 +1,13 @@
 /*
- * Allocation-failure coverage for createFrameBuffer. Linked with
+ * Allocation-failure coverage for createFrameBuffer, newSceneContext and the
+ * renderContext setup order used by examples/esp32_ssd1306. Linked with
  * -Wl,--wrap=malloc,--wrap=calloc (no sanitizer, which owns malloc itself).
  * Fails the N-th allocation and checks nothing leaks via live-count.
  */
 #include "tiny_test.h"
 #include "../graphics.h"
 #include <stddef.h>
+#include <stdlib.h>
 
 TT_MAIN_DEFINE
 
@@ -50,7 +52,55 @@ static void test_each_allocation_failure(void) {
     CHECK_EQ_INT(g_live, 0);
 }
 
+static void test_scene_context_allocation_failure(void) {
+    /* newSceneContext performs exactly one allocation */
+    g_fail_at = 1; g_count = 0; g_live = 0;
+    sceneContext* sc = newSceneContext();
+    CHECK(sc == NULL);
+    CHECK_EQ_INT(g_count, 1);
+    CHECK_EQ_INT(g_live, 0);
+
+    g_fail_at = 0; g_live = 0;
+    sc = newSceneContext();
+    CHECK(sc != NULL);
+    CHECK_EQ_INT(g_live, 1);
+    CHECK_EQ_INT(sc->no_of_objs, 0);
+    CHECK(sc->objs == NULL);
+    free(sc);
+    CHECK_EQ_INT(g_live, 0);
+}
+
+/*
+ * Mirrors the ESP32 example: calloc renderContext, createFrameBuffer (stop on
+ * failure), newSceneContext (stop on failure), then destroyContext. Five
+ * allocations in total; failing any one must reach cleanup without leaking.
+ */
+static int example_setup(void) {
+    renderContext* rc = calloc(1, sizeof(renderContext));
+    if (!rc) return -1;
+    rc->frame_buffer = createFrameBuffer(128, 64);
+    if (!rc->frame_buffer) { destroyContext(rc); return -2; }
+    rc->scene_context = newSceneContext();
+    if (!rc->scene_context) { destroyContext(rc); return -3; }
+    destroyContext(rc);
+    return 0;
+}
+
+static void test_example_setup_order(void) {
+    static const int expect[5] = { -1, -2, -2, -2, -3 };
+    for (int k = 1; k <= 5; k++) {
+        g_fail_at = k; g_count = 0; g_live = 0;
+        CHECK_EQ_INT(example_setup(), expect[k - 1]);
+        CHECK_EQ_INT(g_live, 0);
+    }
+    g_fail_at = 0; g_live = 0;
+    CHECK_EQ_INT(example_setup(), 0);
+    CHECK_EQ_INT(g_live, 0);
+}
+
 int main(void) {
     RUN(test_each_allocation_failure);
+    RUN(test_scene_context_allocation_failure);
+    RUN(test_example_setup_order);
     TT_SUMMARY();
 }

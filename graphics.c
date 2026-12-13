@@ -37,8 +37,12 @@ frameBuffer *createFrameBuffer(int width, int height) {
   return fb;
 }
 
+/* Returns NULL if the allocation fails. */
 sceneContext* newSceneContext() {
 	sceneContext* sc = malloc(sizeof(sceneContext));
+	if (sc == NULL) {
+		return NULL;
+	}
 	sc->no_of_objs = 0;
 	sc->objs = NULL;
 	return sc;

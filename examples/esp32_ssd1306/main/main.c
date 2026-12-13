@@ -83,11 +83,15 @@ static void render_task(void* arg) {
     rc = (renderContext*)calloc(1, sizeof(renderContext));
     if (!rc) { ESP_LOGE(TAG, "renderContext allocation failed"); goto out; }
     rc->frame_buffer = createFrameBuffer(OLED_W, OLED_H);
-    rc->scene_context = newSceneContext();
-    if (!rc->frame_buffer || !rc->scene_context) {
-        ESP_LOGE(TAG, "frameBuffer/sceneContext allocation failed (%dx%d needs %u bytes)",
+    if (!rc->frame_buffer) {
+        ESP_LOGE(TAG, "frameBuffer allocation failed (%dx%d needs %u bytes)",
                  OLED_W, OLED_H, (unsigned)(OLED_W * OLED_H * (sizeof(pixelBuffer) + sizeof(int))));
         goto out;
+    }
+    rc->scene_context = newSceneContext();
+    if (!rc->scene_context) {
+        ESP_LOGE(TAG, "sceneContext allocation failed (%u bytes)", (unsigned)sizeof(sceneContext));
+        goto out;   /* destroyContext frees the frameBuffer; scene_context is NULL */
     }
     initEventContext(rc);
     log_heap("after frameBuffer");

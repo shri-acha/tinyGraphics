@@ -92,6 +92,6 @@ These figures come from the v5.5.6 build. The `sizeof` values were compiled with
 | render task stack | 8,192 | heap (FreeRTOS) |
 | I2C driver bus/device objects | owned by ESP-IDF | heap |
 
-The tinyGraphics allocations add up to about 57.5 KB of heap plus the 8 KB stack. The whole image uses 13,060 B of static DRAM (`.data` 9,796 + `.bss` 3,264) out of 180,736, 53,547 B of IRAM, and its total image size is 172,301 B. No PSRAM is used: `CONFIG_SPIRAM` is not set, and the ELF contains no `esp_psram`/`spiram` symbols.
+The tinyGraphics allocations add up to about 57.5 KB of heap plus the 8 KB stack. The whole image uses 13,060 B of static DRAM (`.data` 9,796 + `.bss` 3,264) out of 180,736, 53,547 B of IRAM, and its total image size is 172,381 B. No PSRAM is used: `CONFIG_SPIRAM` is not set, and the ELF contains no `esp_psram`/`spiram` symbols.
 
 The renderer also does a short-lived `malloc`/`free` of 24 bytes for each `render*2D` call. This is existing tinyGraphics behaviour (`newLineObject` and similar functions). None of these figures, including free heap and stack high-water mark, have been measured on a device. The example logs them at runtime.
