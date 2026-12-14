@@ -2,14 +2,34 @@
 #include "types.h"
 #include "src/utils.h"
 #include <limits.h>
+#include <stdint.h>
 
+/*
+ * Returns NULL (and leaks nothing) if width/height are not positive, if
+ * width * height does not fit in an int (every renderer indexes with int),
+ * if a byte count would overflow size_t, or if any allocation fails.
+ */
 frameBuffer *createFrameBuffer(int width, int height) {
-  pixelBuffer *buffer = calloc(width * height, sizeof(pixelBuffer));
-  int *depth_buffer = malloc(width * height * sizeof(int));
-  for (int i = 0; i < width * height; i++) {
+  if (width <= 0 || height <= 0 || width > INT_MAX / height) {
+    return NULL;
+  }
+  size_t count = (size_t)width * (size_t)height;
+  if (count > SIZE_MAX / sizeof(int)) {
+    return NULL;
+  }
+
+  frameBuffer *fb = (frameBuffer *)malloc(sizeof(frameBuffer));
+  pixelBuffer *buffer = calloc(count, sizeof(pixelBuffer));
+  int *depth_buffer = malloc(count * sizeof(int));
+  if (fb == NULL || buffer == NULL || depth_buffer == NULL) {
+    free(fb);
+    free(buffer);
+    free(depth_buffer);
+    return NULL;
+  }
+  for (size_t i = 0; i < count; i++) {
     depth_buffer[i] = INT_MAX;
   }
-  frameBuffer *fb = (frameBuffer *)malloc(sizeof(frameBuffer));
   fb->height = height;
   fb->width = width;
   fb->buffer = buffer;
@@ -17,8 +37,12 @@ frameBuffer *createFrameBuffer(int width, int height) {
   return fb;
 }
 
+/* Returns NULL if the allocation fails. */
 sceneContext* newSceneContext() {
 	sceneContext* sc = malloc(sizeof(sceneContext));
+	if (sc == NULL) {
+		return NULL;
+	}
 	sc->no_of_objs = 0;
 	sc->objs = NULL;
 	return sc;

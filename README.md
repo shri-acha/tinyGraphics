@@ -75,6 +75,42 @@ python3 -m http.server -d build/web 8000
 
 `make native_fishes` builds the same source against GLFW. Pass `-DTINY_NO_FAST_OBJ` to build without the optional `fast_obj` OBJ loader (and `renderMesh3D`).
 
+## Display drivers (microcontrollers and small panels)
+
+`tinyGetDisplayBackend()` is an ordinary `tinyWindowBackend`. It hands each finished RGB565 frame to a **display driver** that you pass as `user_data`. The renderer does not know which panel is attached, so to swap panels you replace the driver and nothing else changes.
+
+```c
+#include "display_backend.h"
+#include "src/display/ssd1306.h"
+
+static tinySsd1306 oled;                        /* caller-owned, 1 KiB tx buffer, no malloc */
+tinySsd1306Config cfg; tinySsd1306DefaultConfig(&cfg);   /* 128x64, threshold 128 */
+tinySsd1306Setup(&oled, &cfg, &transport);      /* transport = { write(ctx, bytes, len), ctx } */
+
+tinyDisplayDriver drv = { .ops = tinySsd1306DriverOps(), .ctx = &oled, .width = 128, .height = 64 };
+tinyWindow* win = tinyCreateWindow(tinyGetDisplayBackend(), 128, 64, "oled", rc, &drv);
+if (!win) printf("%s\n", tinyDisplayErrorString(drv.init_error));
+while (!tinyWindowShouldClose(win)) { /* draw */ tinyWindowPresent(win); }
+int driver_code; int err = tinyDisplayBackendGetError(win, &driver_code);
+tinyDestroyWindow(win);                         /* calls the driver's close exactly once */
+```
+
+To write your own driver, implement `tinyDisplayDriverOps`:
+
+| Hook | Required | Contract |
+|------|----------|----------|
+| `open(ctx, w, h)` | no | Return 0 on success. On failure, release whatever was acquired; `close` will not be called. |
+| `present(ctx, fb)` | yes | Synchronous. The frame is `fb->width * fb->height` RGB565 pixels, row-major, stride = width. Do not keep `fb` after returning. Return non-zero on failure. |
+| `close(ctx)` | no | Called exactly once from `tinyDestroyWindow` if `open` succeeded, even after a present failure. |
+
+The backend checks that the window, driver and frameBuffer sizes match. After every present it clears the colour buffer to black, the depth buffer to `INT_MAX` and the scene object count to 0, whether or not the present succeeded; this matches the other backends. The first failure is latched and closes the window (`tinyWindowShouldClose` returns 1), and the driver is not called again. The descriptor's `ctx` and `ops` are borrowed, so they must outlive the window.
+
+**SSD1306 monochrome policy:** each RGB565 pixel is expanded to 8-bit channels, and `luma = (77R + 150G + 29B + 128) >> 8`. The pixel is lit when `luma >= threshold` (1..255). Black is always off and white is always on. Frames are packed into GDDRAM pages (bit 0 = top row of the page) and sent as `0x00 21 00 7F 22 00 07` followed by one `0x40` + 1024-byte data write. Supported panels are 128x64 and 128x32.
+
+The classic ESP32 + I2C SSD1306 firmware example is in [`examples/esp32_ssd1306/`](examples/esp32_ssd1306/README.md). It has been compiled and linked, but not yet run on hardware. Define `TINY_NO_GLFW` (and `TINY_NO_FAST_OBJ`) for embedded or headless builds so that GLFW is never auto-detected.
+
+Host tests (no SDK needed, ASan/UBSan if available): `make -C tests`.
+
 ## Use of AI and LLMs
 
 The initial draft and development was purely out of textbook knowledge. Now that I've decided to add more features and make it more approachable, I've decided to use

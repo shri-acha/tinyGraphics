@@ -1,7 +1,9 @@
 #pragma once
 #include "../types.h"
 
-#if defined(__has_include)
+/* Define TINY_NO_GLFW (embedded/headless builds) to never pick up GLFW,
+ * even if its headers happen to be on the include path. */
+#if defined(__has_include) && !defined(TINY_NO_GLFW)
 #  if __has_include(<GLFW/glfw3.h>) && !defined(__EMSCRIPTEN__)
 #    include <GLFW/glfw3.h>
 #    define TINY_HAS_GLFW 1
